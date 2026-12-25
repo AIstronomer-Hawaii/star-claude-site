@@ -51,6 +51,7 @@ dialog.viewer::backdrop{background:#040b0e}
 .viewer .prev{left:12px}.viewer .next{right:12px}
 .viewer .nav[hidden]{display:none}
 .viewer .position{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:var(--muted)}
+.viewer .frame{-webkit-user-select:none;user-select:none}  /* quick clicks on the arrows or the night buttons must not highlight text; the caption stays selectable */
 .viewer .frame.has-build{padding-bottom:136px}
 .viewer .build{position:absolute;left:0;right:0;bottom:28px;margin:0;padding:0 12px;border:0;text-align:center}
 .viewer .build[hidden]{display:none}
@@ -76,7 +77,7 @@ dialog.viewer::backdrop{background:#040b0e}
 @media(max-width:900px){
   .viewer .vstage{display:block;overflow-y:auto;height:100%}
   .viewer .frame{height:68vh;height:68dvh;padding:64px 10px 26px}
-  .viewer .frame.has-build{padding-bottom:132px}
+  .viewer .frame.has-build{padding-bottom:154px}  /* room for the dates to wrap to a second line */
   .viewer .info{border-left:0;border-top:1px solid var(--line);padding:22px 20px 40px}
   .viewer .nav{width:42px;height:42px}
   .viewer .prev{left:6px}.viewer .next{right:6px}

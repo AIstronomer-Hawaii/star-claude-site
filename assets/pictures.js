@@ -54,16 +54,16 @@
   const isMulti = p => Array.isArray(p.nights) && p.nights.length > 1;
   /** "3 nights", for the label on a picture; "" for a picture from one night. */
   const nightsLabel = p => isMulti(p) ? `Made over ${p.nights.length} nights` : "";
-  /** When the light was collected: "Night of Nov 21, 2026", or "Nights of Nov 21, Dec 28, 2026 and Jan 3, 2027"
-      (a year is written once, at its last night). */
-  function whenText(p) {
-    if (!isMulti(p)) return `Night of ${nightText(p.night)}`;
-    const days = p.nights.map((n, i) => {
-      const next = p.nights[i + 1];
+  /** Nights as a list: "Nov 21, Dec 28, 2026 and Jan 3, 2027" (a year is written once, at its last night). */
+  function datesText(nights) {
+    const days = nights.map((n, i) => {
+      const next = nights[i + 1];
       return next && next.slice(0, 4) === n.slice(0, 4) ? nightText(n).replace(/,.*$/, "") : nightText(n);
     });
-    return `Nights of ${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}`;
+    return days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}` : days[0];
   }
+  /** When the light was collected: "Night of Nov 21, 2026", or "Nights of Nov 21 and Dec 28, 2026". */
+  const whenText = p => isMulti(p) ? `Nights of ${datesText(p.nights)}` : `Night of ${nightText(p.night)}`;
   /** The build-up steps, or [] when there isn't exactly one for every night (then the control stays away). */
   const stepsOf = p => isMulti(p) && Array.isArray(p.steps) && p.steps.length === p.nights.length ? p.steps : [];
   /** Minutes of light in words: "43 minutes", "1 hour", "3 h 15 min". */
@@ -134,7 +134,7 @@
           <button class="nav prev" type="button" aria-label="Previous picture">${ARROW("M15 5l-7 7 7 7")}</button>
           <button class="nav next" type="button" aria-label="Next picture">${ARROW("M9 5l7 7-7 7")}</button>
           <fieldset class="build" hidden>
-            <legend>Nights of light in this picture</legend>
+            <legend>Light added together from</legend>
             <div class="build-steps"></div>
             <p class="build-note" aria-live="polite"></p>
           </fieldset>
@@ -198,21 +198,23 @@
   }
 
   /** The build-up control under a picture made over several nights: one button per night, the last one (the
-      finished picture) chosen at first. Any other picture has no control. */
+      finished picture) chosen at first. The buttons add up: "2 nights" is the first two together. More than three
+      nights get bare numbers, so that the row still fits a phone. Any other picture has no control. */
   function showBuild(p) {
     const steps = stepsOf(p), box = $(".build", dlg);
     box.hidden = !steps.length;
     $(".frame", dlg).classList.toggle("has-build", steps.length > 0);
     $(".build-steps", dlg).innerHTML = steps.map((s, i) => {
-      const n = i + 1, last = n === steps.length;
+      const n = i + 1, last = n === steps.length, unit = steps.length > 3 ? "" : n === 1 ? " night" : " nights";
       return `<label><input type="radio" name="build-step" value="${i}"${last ? " checked" : ""} ` +
-        `aria-label="${n} ${n === 1 ? "night" : "nights"}${last ? ", the finished picture" : ""}"><span>${last ? `All ${n}` : n}</span></label>`;
+        `aria-label="${n} ${n === 1 ? "night" : "nights"}${last ? ", the finished picture" : ""}"><span>${last ? "All " : ""}${n}${unit}</span></label>`;
     }).join("");
     if (steps.length) describeStep(steps.length - 1);
   }
   function describeStep(i) {
-    const s = stepsOf(set[at])[i], light = s.minutes ? `: ${lightText(s.minutes)} of light` : "";
-    $(".build-note", dlg).textContent = i === 0 ? `${nightText(s.night)} only${light}` : `Through ${nightText(s.night)}${light}`;
+    const steps = stepsOf(set[at]), s = steps[i], light = s.minutes ? `: ${lightText(s.minutes)} of light` : "";
+    const when = i < 2 ? datesText(steps.slice(0, i + 1).map(x => x.night)) : `${nightText(steps[0].night)} to ${nightText(s.night)}`;
+    $(".build-note", dlg).textContent = when + light;
   }
   /** Show the picture as it stood after night i + 1. The old one stays up until the new one has loaded, and the
       other nights are then fetched too, so that comparing them is instant. */
